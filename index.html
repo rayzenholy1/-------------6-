@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task 1: Color Palette</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            padding: 40px 0;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #fefcf5;
+            padding: 30px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Form Styling */
+        #colorForm {
+            margin-bottom: 40px;
+            padding: 20px;
+            border-radius: 4px;
+        }
+
+        #colorForm h2 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .form-row label {
+            width: 120px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .input-group {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group input,
+        .input-group select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .error-message {
+            color: red;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        #saveBtn {
+            width: 100%;
+            padding: 12px;
+            background-color: #e0e0e0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+
+        #saveBtn:hover {
+            background-color: #d0d0d0;
+        }
+
+        /* Palette Styling */
+        #palette-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: flex-start;
+        }
+
+        .color-block {
+            width: 220px;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            box-sizing: border-box;
+            border-radius: 4px;
+        }
+
+        .color-block .name {
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        .color-block .type {
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        .color-block .code {
+            font-size: 1.1em;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <form id="colorForm">
+            <h2>Create new color</h2>
+            <div class="form-row">
+                <label for="colorName">Color:</label>
+                <div class="input-group">
+                    <input type="text" id="colorName" name="colorName" placeholder="powderblue">
+                    <span id="error-name" class="error-message"></span>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <label for="colorType">Type:</label>
+                <div class="input-group">
+                    <select id="colorType" name="colorType">
+                        <option value="RGB">RGB</option>
+                        <option value="RGBA">RGBA</option>
+                        <option value="HEX">HEX</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <label for="colorCode">Code:</label>
+                <div class="input-group">
+                    <input type="text" id="colorCode" name="colorCode" placeholder="e.g., 176, 224, 230">
+                    <span id="error-code" class="error-message"></span>
+                </div>
+            </div>
+
+            <button type="submit" id="saveBtn">Save</button>
+        </form>
+
+        <hr>
+
+        <h2 style="text-align: center; margin-top: 40px;">All colors</h2>
+        <div id="palette-container">
+            </div>
+
+    </div>
+
+    <script>
+        const COOKIE_NAME = 'colorPalette';
+        const COOKIE_LIFETIME_HOURS = 3;
+
+        function setCookie(name, value, hours) {
+            const d = new Date();
+            d.setTime(d.getTime() + (hours * 60 * 60 * 1000));
+            let expires = "expires=" + d.toUTCString();
+            document.cookie = name + "=" + encodeURIComponent(JSON.stringify(value)) + ";" + expires + ";path=/";
+        }
+
+        function getCookie(name) {
+            const cname = name + "=";
+            const decodedCookie = decodeURIComponent(document.cookie);
+            const ca = decodedCookie.split(';');
+            for(let i = 0; i <ca.length; i++) {
+                let c = ca[i];
+                while (c.charAt(0) === ' ') {
+                    c = c.substring(1);
+                }
+                if (c.indexOf(cname) === 0) {
+                    try {
+                        return JSON.parse(c.substring(cname.length, c.length));
+                    } catch (e) {
+                        return null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        const defaultColors = [
+            { name: 'YELLOWGREEN', type: 'RGB', code: '154, 205, 50', css: 'rgb(154, 205, 50)' },
+            { name: 'DARKCYAN', type: 'RGBA', code: '0, 139, 139, 1', css: 'rgba(0, 139, 139, 1)' },
+            { name: 'ORANGERED', type: 'HEX', code: '#FF4500', css: '#FF4500' }
+        ];
+
+        let colors = [];
+        const isBetween = (val, min, max) => val >= min && val <= max;
+
+        function validateName(name) {
+            if (!name) {
+                return "Name is required.";
+            }
+            if (!/^[a-zA-Z]+$/.test(name)) {
+                return "Color name can only contain letters.";
+            }
+            const nameLower = name.toLowerCase();
+            if (colors.some(c => c.name.toLowerCase() === nameLower)) {
+                return "This color name already exists.";
+            }
+            return null; 
+        }
+
+        function validateCode(type, code) {
+            const parts = code.split(',').map(s => s.trim());
+
+            switch (type) {
+                case 'RGB':
+                    if (parts.length !== 3) return "RGB must be 3 comma-separated numbers.";
+                    for (let i = 0; i < 3; i++) {
+                        const val = parseInt(parts[i]);
+                        if (isNaN(val) || !isBetween(val, 0, 255)) {
+                            return `RGB code must match the pattern [0-255], [0-255], [0-255].`;
+                        }
+                    }
+                    return null;
+                
+                case 'RGBA':
+                    if (parts.length !== 4) return "RGBA must be 4 comma-separated numbers.";
+                    for (let i = 0; i < 3; i++) {
+                        const val = parseInt(parts[i]);
+                        if (isNaN(val) || !isBetween(val, 0, 255)) {
+                            return `R, G, B must be [0-255].`;
+                        }
+                    }
+                    const alpha = parseFloat(parts[3]);
+                    if (isNaN(alpha) || !isBetween(alpha, 0, 1)) {
+                        return "Alpha value must be between 0 and 1.";
+                    }
+                    return null;
+
+                case 'HEX':
+                    if (!/^#[0-9a-fA-F]{6}$/.test(code.trim())) {
+                        return "HEX code must be # followed by 6 hex digits (0-9, A-F).";
+                    }
+                    return null;
+
+                default:
+                    return "Invalid color type selected.";
+            }
+        }
+
+
+        function renderPalette() {
+            const container = document.getElementById('palette-container');
+            container.innerHTML = '';
+
+            colors.forEach(color => {
+                const block = document.createElement('div');
+                block.className = 'color-block';
+                block.style.backgroundColor = color.css;
+
+                block.innerHTML = `
+                    <span class="name">${color.name.toUpperCase()}</span>
+                    <span class="type">${color.type}</span>
+                    <span class="code">${color.code}</span>
+                `;
+                container.appendChild(block);
+            });
+        }
+
+        function loadColors() {
+            const storedColors = getCookie(COOKIE_NAME);
+            if (storedColors && storedColors.length > 0) {
+                colors = storedColors;
+            } else {
+
+                colors = defaultColors;
+            }
+            renderPalette();
+        }
+
+
+        document.getElementById('colorForm').addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            document.getElementById('error-name').textContent = '';
+            document.getElementById('error-code').textContent = '';
+
+            const nameInput = document.getElementById('colorName').value.trim();
+            const typeInput = document.getElementById('colorType').value;
+            const codeInput = document.getElementById('colorCode').value.trim();
+
+            let isValid = true;
+
+            const nameError = validateName(nameInput);
+            if (nameError) {
+                document.getElementById('error-name').textContent = nameError;
+                isValid = false;
+            }
+
+            const codeError = validateCode(typeInput, codeInput);
+            if (codeError) {
+                document.getElementById('error-code').textContent = codeError;
+                isValid = false;
+            }
+            
+            if (isValid) {
+                let cssValue = codeInput;
+
+                if (typeInput === 'RGB') {
+                    cssValue = `rgb(${codeInput})`;
+                } else if (typeInput === 'RGBA') {
+                    cssValue = `rgba(${codeInput})`;
+                }
+                
+                const newColor = {
+                    name: nameInput,
+                    type: typeInput,
+                    code: codeInput,
+                    css: cssValue 
+                };
+
+                colors.push(newColor);
+                
+                setCookie(COOKIE_NAME, colors, COOKIE_LIFETIME_HOURS);
+                
+                renderPalette();
+                
+                document.getElementById('colorName').value = '';
+                document.getElementById('colorCode').value = '';
+            }
+        });
+
+        loadColors();
+    </script>
+</body>
+</html>
